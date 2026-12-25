@@ -14,8 +14,8 @@ from sqlalchemy.orm import declarative_base, sessionmaker, Session
 
 BASE = Path(__file__).resolve().parent
 load_dotenv(BASE / ".env")
-UPLOAD_DIR = BASE / "uploads"
-UPLOAD_DIR.mkdir(exist_ok=True)
+UPLOAD_DIR = Path(os.getenv("UPLOAD_DIR", str(BASE / "uploads")))
+UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 DATABASE_URL = os.getenv("DATABASE_URL", f"sqlite:///{BASE / 'shopx.db'}")
 SECRET_KEY = os.getenv("SECRET_KEY", "change-this-secret-key-before-production")
 ALLOWED_ORIGINS = [origin.strip() for origin in os.getenv("ALLOWED_ORIGINS", "*").split(",") if origin.strip()]

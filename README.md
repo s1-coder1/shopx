@@ -39,5 +39,13 @@ Vite proxies `/api` and `/uploads` to `http://localhost:8000`.
 ## Configuration
 Copy `backend/.env.example` to `backend/.env` and set a long random `SECRET_KEY` before deployment. The sample app uses SQLite at `backend/shopx.db`; uploaded images are stored in `backend/uploads/`.
 
+## Deploy
+
+The repository includes a Render Blueprint (`render.yaml`) for the FastAPI backend and Vercel configuration for the React frontend.
+
+1. Create the backend from the Render Blueprint. Set `ALLOWED_ORIGINS` to the Vercel frontend URL.
+2. In Vercel, set `VITE_API_URL` to the Render backend URL (for example, `https://shopx-backend.onrender.com`).
+3. Redeploy the frontend after setting `VITE_API_URL`.
+
 ## Notes
 This is a runnable starter application. Before public production deployment, configure a restrictive CORS allowlist, HTTPS, a strong secret key, upload scanning/storage limits, database backups, and rate limiting. Admin credentials are seeded only when the database is first initialized without that admin user; change the password before exposing the app publicly.
