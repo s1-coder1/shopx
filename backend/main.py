@@ -23,8 +23,6 @@ if DATABASE_URL.startswith("postgres://"):
     DATABASE_URL = DATABASE_URL.replace("postgres://", "postgresql+psycopg://", 1)
 elif DATABASE_URL.startswith("postgresql://"):
     DATABASE_URL = DATABASE_URL.replace("postgresql://", "postgresql+psycopg://", 1)
-if os.getenv("VERCEL") and DATABASE_URL.startswith("sqlite"):
-    raise RuntimeError("Set DATABASE_URL to a persistent PostgreSQL database on Vercel.")
 SECRET_KEY = os.getenv("SECRET_KEY", "change-this-secret-key-before-production")
 ALLOWED_ORIGINS = [origin.strip() for origin in os.getenv("ALLOWED_ORIGINS", "").split(",") if origin.strip()]
 ADMIN_EMAIL = os.getenv("ADMIN_EMAIL")
