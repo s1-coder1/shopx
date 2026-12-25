@@ -200,6 +200,10 @@ def seed_admin():
         admin = db.query(User).filter(User.email == ADMIN_EMAIL.lower()).first()
         if not admin:
             db.add(User(name="ShopX Admin", email=ADMIN_EMAIL.lower(), password_hash=hash_password(ADMIN_PASSWORD), role="admin")); db.commit()
+        else:
+            admin.role = "admin"
+            admin.password_hash = hash_password(ADMIN_PASSWORD)
+            db.commit()
     finally: db.close()
 
 @app.get("/api/health")

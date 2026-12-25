@@ -20,6 +20,10 @@
   text-decoration: underline;
 }
 
+.auth-foot {
+  margin-top: 14px;
+}
+
 .auth-message {
   margin: -10px 0 16px;
   padding: 11px 13px;
@@ -400,6 +404,12 @@ textarea:focus-visible {
   color: #a6a9b8;
 }
 
+[data-theme='dark'] .logout-button {
+  color: #ffadb4;
+  background: #382329;
+  border-color: #694047;
+}
+
 [data-theme='dark'] .field input,
 [data-theme='dark'] .side-search input,
 [data-theme='dark'] .searchbox input {
@@ -444,6 +454,30 @@ textarea:focus-visible {
 
 [data-theme='dark'] .decor {
   opacity: 0.35;
+}
+
+.mobile-logout {
+  display: none;
+}
+
+.account-logout-card {
+  grid-column: 1 / -1;
+  align-items: center;
+}
+
+.logout-button {
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid #e5b9bd;
+  border-radius: 10px;
+  color: #c94752;
+  background: #fff5f5;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 700;
 }
 
 @media (max-width: 760px) {
@@ -509,6 +543,10 @@ textarea:focus-visible {
     height: 58px;
   }
 
+  .mobile-logout {
+    display: grid;
+  }
+
   .content {
     padding-bottom: 18px;
   }
@@ -530,6 +568,10 @@ textarea:focus-visible {
 @media (max-width: 480px) {
   .top-icon {
     display: none;
+  }
+
+  .top-icon.mobile-logout {
+    display: grid;
   }
 
   .topbar {

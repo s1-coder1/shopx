@@ -42,6 +42,8 @@ Vite proxies `/api` and `/uploads` to `http://localhost:8000`.
 ## Configuration
 Copy `backend/.env.example` to `backend/.env` for local development. Set a unique `SECRET_KEY` and admin credentials before deployment. The sample app uses SQLite at `backend/shopx.db`; uploaded images are stored in `backend/uploads/`.
 
+The configured `ADMIN_EMAIL` and `ADMIN_PASSWORD` are synchronized to the admin account at backend startup. This means changing the deployed environment variables and redeploying the backend updates an existing admin account, rather than creating or leaving a second password.
+
 ## Deploy
 
 The frontend and backend are deployed as separate Vercel projects. Configure the backend project with `SECRET_KEY`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, a pooled Neon PostgreSQL `DATABASE_URL`, `UPLOAD_DIR=/tmp/uploads`, `ALLOWED_ORIGINS=https://shopx-gold.vercel.app`, and the SMTP variables shown in `backend/.env.example`. For Gmail, use a Google App Password (not the normal account password). Configure the frontend project with `VITE_API_URL=https://shopx-api-blush.vercel.app`.

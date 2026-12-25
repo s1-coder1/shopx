@@ -618,8 +618,13 @@ function App() {
   const [notificationPreferences, setNotificationPreferences] = useState(getSavedNotificationPreferences);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const toastTimer = useRef(null);
+  const pageRef = useRef(page);
   const t = (key) => labels[language][key] || labels.uz[key] || key;
   const admin = user?.role === 'admin';
+
+  useEffect(() => {
+    pageRef.current = page;
+  }, [page]);
 
   useEffect(() => {
     localStorage.setItem('shopx_language', language);
@@ -633,6 +638,46 @@ function App() {
   useEffect(() => {
     localStorage.setItem('shopx_notifications', JSON.stringify(notificationPreferences));
   }, [notificationPreferences]);
+
+  useEffect(() => {
+    const initialPage = page === 'items' ? 'items' : page;
+    window.history.replaceState(
+      { shopx: true, shopxPage: initialPage },
+      '',
+      window.location.href,
+    );
+    window.history.pushState(
+      { shopx: true, shopxPage: initialPage, shopxGuard: true },
+      '',
+      window.location.href,
+    );
+
+    const handlePopState = (event) => {
+      const state = event.state;
+
+      setModal(false);
+      setNotificationsOpen(false);
+
+      if (state?.shopx) {
+        setPage(state.shopxPage || 'items');
+      }
+
+      if (!state?.shopxGuard) {
+        window.history.pushState(
+          {
+            shopx: true,
+            shopxPage: state?.shopxPage || pageRef.current,
+            shopxGuard: true,
+          },
+          '',
+          window.location.href,
+        );
+      }
+    };
+
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
 
   useEffect(() => {
     setProfileName(user?.name || '');
@@ -846,11 +891,33 @@ function App() {
     setPage('items');
   }
 
+  function navigatePage(nextPage) {
+    if (page === nextPage) return;
+    window.history.pushState(
+      { shopx: true, shopxPage: nextPage },
+      '',
+      window.location.href,
+    );
+    setPage(nextPage);
+  }
+
+  function closeModal() {
+    setModal(false);
+    if (window.history.state?.shopxModal) {
+      window.history.back();
+    }
+  }
+
   function openAdd() {
     setEditing(null);
     setForm({ name: '', price: '', quantity: '', category: '', description: '' });
     setPhoto(null);
     setPhotoPreview('');
+    window.history.pushState(
+      { shopx: true, shopxPage: page, shopxModal: true },
+      '',
+      window.location.href,
+    );
     setModal(true);
   }
 
@@ -865,6 +932,11 @@ function App() {
     });
     setPhoto(null);
     setPhotoPreview(product.image || '');
+    window.history.pushState(
+      { shopx: true, shopxPage: page, shopxModal: true },
+      '',
+      window.location.href,
+    );
     setModal(true);
   }
 
@@ -879,7 +951,7 @@ function App() {
         { method: editing ? 'PUT' : 'POST', body },
         language,
       );
-      setModal(false);
+      closeModal();
       notify(editing ? t('productUpdated') : t('productAdded'));
       load();
     } catch (error) {
@@ -1171,18 +1243,18 @@ function App() {
         </div>
         <div className="nav-label">{t('mainMenu')}</div>
         <nav aria-label={t('mainMenu')}>
-          <NavButton icon={<LayoutDashboard />} label={t('dashboard')} selected={page === 'dashboard'} onClick={() => setPage('dashboard')} />
-          <NavButton icon={<Package />} label={t('products')} selected={page === 'items'} onClick={() => setPage('items')} />
+          <NavButton icon={<LayoutDashboard />} label={t('dashboard')} selected={page === 'dashboard'} onClick={() => navigatePage('dashboard')} />
+          <NavButton icon={<Package />} label={t('products')} selected={page === 'items'} onClick={() => navigatePage('items')} />
           {admin && (
             <>
-              <NavButton icon={<ChartNoAxesColumn />} label={t('stats')} selected={page === 'stats'} onClick={() => setPage('stats')} />
-              <NavButton icon={<Users />} label={t('users')} selected={page === 'users'} onClick={() => setPage('users')} />
+              <NavButton icon={<ChartNoAxesColumn />} label={t('stats')} selected={page === 'stats'} onClick={() => navigatePage('stats')} />
+              <NavButton icon={<Users />} label={t('users')} selected={page === 'users'} onClick={() => navigatePage('users')} />
             </>
           )}
         </nav>
         <div className="nav-label extra">{t('help')}</div>
         <nav aria-label={t('settings')}>
-          <NavButton icon={<Settings />} label={t('settings')} selected={page === 'settings'} onClick={() => setPage('settings')} />
+          <NavButton icon={<Settings />} label={t('settings')} selected={page === 'settings'} onClick={() => navigatePage('settings')} />
         </nav>
         <div className="side-bottom">
           <div className="avatar">{(user.name || 'U')[0].toUpperCase()}</div>
@@ -1201,6 +1273,15 @@ function App() {
           <div className="crumb">{t('home')} <span>/</span> {pageTitle}</div>
           <div className="top-actions">
             <div className="top-icon" aria-hidden="true"><Mail size={18} /></div>
+            <button
+              type="button"
+              className="top-icon mobile-logout"
+              title={t('logout')}
+              aria-label={t('logout')}
+              onClick={logout}
+            >
+              <LogOut size={18} />
+            </button>
             <div className="notification-wrap">
               <button
                 type="button"
@@ -1265,6 +1346,7 @@ function App() {
               categories={categories}
               notificationPreferences={notificationPreferences}
               setNotificationPreferences={setNotificationPreferences}
+              onLogout={logout}
               t={t}
             />
           ) : (page === 'dashboard' || page === 'stats') && admin ? (
@@ -1281,7 +1363,7 @@ function App() {
               <Stats stats={stats} t={t} language={language} />
               <div className="section-title">
                 <h3>{t('recentProducts')}</h3>
-                <button className="text-btn" onClick={() => setPage('items')}>
+                <button className="text-btn" onClick={() => navigatePage('items')}>
                   {t('seeAll')} <ArrowRight size={15} />
                 </button>
               </div>
@@ -1371,7 +1453,7 @@ function App() {
       {modal && (
         <div
           className="modal-backdrop"
-          onMouseDown={(event) => event.target === event.currentTarget && setModal(false)}
+          onMouseDown={(event) => event.target === event.currentTarget && closeModal()}
         >
           <form className="modal" onSubmit={saveProduct}>
             <div className="modal-head">
@@ -1379,7 +1461,7 @@ function App() {
                 <h3>{editing ? t('editProduct') : t('newProduct')}</h3>
                 <p>{t('productDetails')}</p>
               </div>
-              <button type="button" className="close" aria-label={t('cancel')} onClick={() => setModal(false)}>
+              <button type="button" className="close" aria-label={t('cancel')} onClick={closeModal}>
                 <X />
               </button>
             </div>
@@ -1469,7 +1551,7 @@ function App() {
               />
             </label>
             <div className="modal-actions">
-              <button type="button" className="outline" onClick={() => setModal(false)}>
+              <button type="button" className="outline" onClick={closeModal}>
                 {t('cancel')}
               </button>
               <button className="primary">
@@ -1537,6 +1619,7 @@ function SettingsPage({
   categories,
   notificationPreferences,
   setNotificationPreferences,
+  onLogout,
   t,
 }) {
   return (
@@ -1715,6 +1798,12 @@ function SettingsPage({
             <div><h3>{t('language')}</h3><p>{t('languageDescription')}</p></div>
           </div>
           <LanguageSelect language={language} setLanguage={setLanguage} t={t} />
+        </section>
+        <section className="settings-card account-logout-card">
+          <button type="button" className="logout-button" onClick={onLogout}>
+            <LogOut size={18} />
+            {t('logout')}
+          </button>
         </section>
       </div>
       <p className="settings-hint">{t('savedAutomatically')}</p>
