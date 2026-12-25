@@ -4,7 +4,7 @@ ShopX is an Uzbek-language product inventory/catalog application with separate a
 
 ## Features
 - Admin and user roles with JWT authentication.
-- Seeded admin account: `admin@test.uz` / `test123`.
+- Optional seeded admin account configured through `ADMIN_EMAIL` and `ADMIN_PASSWORD`.
 - User self-registration; new accounts always receive the `user` role.
 - Admin can add, edit and delete products, upload a product image, set price and quantity, and view inventory statistics.
 - Signed-in users can only browse/search products and view product details on the cards; they cannot access admin endpoints.
@@ -37,15 +37,13 @@ Open http://localhost:5173
 Vite proxies `/api` and `/uploads` to `http://localhost:8000`.
 
 ## Configuration
-Copy `backend/.env.example` to `backend/.env` and set a long random `SECRET_KEY` before deployment. The sample app uses SQLite at `backend/shopx.db`; uploaded images are stored in `backend/uploads/`.
+Copy `backend/.env.example` to `backend/.env` for local development. Set a unique `SECRET_KEY` and admin credentials before deployment. The sample app uses SQLite at `backend/shopx.db`; uploaded images are stored in `backend/uploads/`.
 
 ## Deploy
 
-The repository includes a Render Blueprint (`render.yaml`) for the FastAPI backend and Vercel configuration for the React frontend.
+The frontend and backend are deployed as separate Vercel projects. Configure the backend project with `SECRET_KEY`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `DATABASE_URL=sqlite:////tmp/shopx.db`, `UPLOAD_DIR=/tmp/uploads`, and `ALLOWED_ORIGINS=https://shopx-gold.vercel.app`. Configure the frontend project with `VITE_API_URL=https://shopx-api-blush.vercel.app`.
 
-1. Create the backend from the Render Blueprint. Set `ALLOWED_ORIGINS` to the Vercel frontend URL.
-2. In Vercel, set `VITE_API_URL` to the Render backend URL (for example, `https://shopx-backend.onrender.com`).
-3. Redeploy the frontend after setting `VITE_API_URL`.
+Vercel's `/tmp` storage is temporary and local to a function instance. It is suitable for a demo, but database records and uploaded images are not guaranteed to persist or be shared between instances. Use a managed database and object storage for production data.
 
 ## Notes
-This is a runnable starter application. Before public production deployment, configure a restrictive CORS allowlist, HTTPS, a strong secret key, upload scanning/storage limits, database backups, and rate limiting. Admin credentials are seeded only when the database is first initialized without that admin user; change the password before exposing the app publicly.
+This is a runnable starter application. Before public production deployment, configure a restrictive CORS allowlist, HTTPS, a strong secret key, upload scanning/storage limits, database backups, and rate limiting. When both admin environment variables are set, the configured account is created or its password is synchronized at startup.

@@ -10,6 +10,7 @@ from fastapi.staticfiles import StaticFiles
 from jose import jwt, JWTError
 from pydantic import BaseModel, EmailStr
 from sqlalchemy import create_engine, Column, Integer, String, Float, DateTime, func
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import declarative_base, sessionmaker, Session
 
 BASE = Path(__file__).resolve().parent
@@ -18,7 +19,9 @@ UPLOAD_DIR = Path(os.getenv("UPLOAD_DIR", str(BASE / "uploads")))
 UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 DATABASE_URL = os.getenv("DATABASE_URL", f"sqlite:///{BASE / 'shopx.db'}")
 SECRET_KEY = os.getenv("SECRET_KEY", "change-this-secret-key-before-production")
-ALLOWED_ORIGINS = [origin.strip() for origin in os.getenv("ALLOWED_ORIGINS", "*").split(",") if origin.strip()]
+ALLOWED_ORIGINS = [origin.strip() for origin in os.getenv("ALLOWED_ORIGINS", "").split(",") if origin.strip()]
+ADMIN_EMAIL = os.getenv("ADMIN_EMAIL")
+ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD")
 ALGORITHM = "HS256"
 engine = create_engine(DATABASE_URL, connect_args={"check_same_thread": False} if DATABASE_URL.startswith("sqlite") else {})
 SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False)
@@ -58,7 +61,7 @@ def verify_password(password: str, stored: str) -> bool:
         salt_hex, digest_hex = stored.split("$", 1)
         digest = hashlib.pbkdf2_hmac("sha256", password.encode(), bytes.fromhex(salt_hex), 180000)
         return hmac.compare_digest(digest.hex(), digest_hex)
-    except Exception:
+    except (AttributeError, TypeError, ValueError):
         return False
 
 def get_db():
@@ -104,11 +107,17 @@ class LoginIn(BaseModel):
 
 @app.on_event("startup")
 def seed_admin():
+    if not ADMIN_EMAIL or not ADMIN_PASSWORD:
+        return
     db = SessionLocal()
     try:
-        admin = db.query(User).filter(User.email == "admin@test.uz").first()
+        admin = db.query(User).filter(User.email == ADMIN_EMAIL.lower()).first()
         if not admin:
-            db.add(User(name="ShopX Admin", email="admin@test.uz", password_hash=hash_password("test123"), role="admin")); db.commit()
+            db.add(User(name="ShopX Admin", email=ADMIN_EMAIL.lower(), password_hash=hash_password(ADMIN_PASSWORD), role="admin")); db.commit()
+        elif not verify_password(ADMIN_PASSWORD, admin.password_hash):
+            admin.password_hash = hash_password(ADMIN_PASSWORD)
+            admin.role = "admin"
+            db.commit()
     finally: db.close()
 
 @app.get("/api/health")
@@ -117,9 +126,19 @@ def health(): return {"status": "ok", "app": "ShopX"}
 @app.post("/api/auth/register")
 def register(data: RegisterIn, db: Session = Depends(get_db)):
     if len(data.password) < 6: raise HTTPException(status_code=400, detail="Parol kamida 6 ta belgidan iborat bo‘lsin")
-    if db.query(User).filter(User.email == data.email.lower()).first(): raise HTTPException(status_code=409, detail="Bu email allaqachon ro‘yxatdan o‘tgan")
-    user = User(name=data.name.strip(), email=data.email.lower(), password_hash=hash_password(data.password), role="user")
-    db.add(user); db.commit(); db.refresh(user)
+    name = data.name.strip()
+    if not name: raise HTTPException(status_code=400, detail="Ism bo‘sh bo‘lishi mumkin emas")
+    if len(name) > 120: raise HTTPException(status_code=400, detail="Ism 120 belgidan oshmasin")
+    email = data.email.lower()
+    if db.query(User).filter(User.email == email).first(): raise HTTPException(status_code=409, detail="Bu email allaqachon ro‘yxatdan o‘tgan")
+    user = User(name=name, email=email, password_hash=hash_password(data.password), role="user")
+    db.add(user)
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status_code=409, detail="Bu email allaqachon ro‘yxatdan o‘tgan")
+    db.refresh(user)
     return {"access_token": make_token(user), "token_type": "bearer", "user": user_dict(user)}
 
 @app.post("/api/auth/login")
@@ -151,9 +170,9 @@ def create_product(name: str = Form(...), price: float = Form(...), quantity: in
         ext = Path(image.filename).suffix.lower()
         if ext not in {".jpg", ".jpeg", ".png", ".webp", ".gif"}: raise HTTPException(status_code=400, detail="Rasm JPG, PNG, WEBP yoki GIF bo‘lishi kerak")
         if image.content_type and not image.content_type.startswith("image/"): raise HTTPException(status_code=400, detail="Faqat rasm yuklash mumkin")
-        filename = f"{uuid.uuid4().hex}{ext}"
-        content = image.file.read()
+        content = image.file.read(5 * 1024 * 1024 + 1)
         if len(content) > 5 * 1024 * 1024: raise HTTPException(status_code=400, detail="Rasm hajmi 5 MB dan oshmasin")
+        filename = f"{uuid.uuid4().hex}{ext}"
         (UPLOAD_DIR / filename).write_bytes(content); image_url = f"/uploads/{filename}"
     p = Product(name=name.strip(), price=price, quantity=quantity, description=description.strip(), image=image_url)
     db.add(p); db.commit(); db.refresh(p)
@@ -168,7 +187,8 @@ def update_product(product_id: int, name: str = Form(...), price: float = Form(.
     if image and image.filename:
         ext=Path(image.filename).suffix.lower()
         if ext not in {".jpg", ".jpeg", ".png", ".webp", ".gif"}: raise HTTPException(status_code=400, detail="Rasm formati noto‘g‘ri")
-        content=image.file.read()
+        if image.content_type and not image.content_type.startswith("image/"): raise HTTPException(status_code=400, detail="Faqat rasm yuklash mumkin")
+        content=image.file.read(5 * 1024 * 1024 + 1)
         if len(content)>5*1024*1024: raise HTTPException(status_code=400, detail="Rasm hajmi 5 MB dan oshmasin")
         filename=f"{uuid.uuid4().hex}{ext}"; (UPLOAD_DIR/filename).write_bytes(content); p.image=f"/uploads/{filename}"
     db.commit(); db.refresh(p); return product_dict(p)
