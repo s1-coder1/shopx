@@ -6,7 +6,9 @@ ShopX is an Uzbek-language product inventory/catalog application with separate a
 - Admin and user roles with JWT authentication.
 - Optional seeded admin account configured through `ADMIN_EMAIL` and `ADMIN_PASSWORD`.
 - User self-registration; new accounts always receive the `user` role.
+- Users can update their profile and password, select a display theme and language, and configure in-app stock alerts.
 - Admin can add, edit and delete products, upload a product image, set price and quantity, and view inventory statistics.
+- Products can be assigned to categories, which users can use to filter the catalog.
 - Signed-in users can only browse/search products and view product details on the cards; they cannot access admin endpoints.
 - SQLite database and local image uploads.
 

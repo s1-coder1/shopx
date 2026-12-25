@@ -124,6 +124,36 @@ const labels = {
     userRole: 'Foydalanuvchi',
     settingsSaved: 'Sozlama saqlandi',
     emailHint: 'Gmail, iCloud va boshqa email manzillaridan foydalaning.',
+    profile: 'Profil',
+    profileDescription: 'Ism va email manzilingizni yangilang.',
+    displayName: 'Ism',
+    saveProfile: 'Profilni saqlash',
+    profileSaved: 'Profil yangilandi',
+    passwordSettings: 'Parolni almashtirish',
+    passwordSettingsDescription: 'Hisob xavfsizligi uchun parolni yangilang.',
+    currentPassword: 'Joriy parol',
+    newPassword: 'Yangi parol',
+    confirmPassword: 'Yangi parolni tasdiqlang',
+    changePassword: 'Parolni almashtirish',
+    passwordChanged: 'Parol yangilandi',
+    passwordMismatch: 'Yangi parollar mos kelmadi.',
+    categories: 'Kategoriyalar',
+    categoriesDescription: 'Mahsulot qo‘shishda yangi kategoriya kiriting.',
+    category: 'Kategoriya',
+    categoryPlaceholder: 'Masalan: Elektronika',
+    allCategories: 'Barcha kategoriyalar',
+    noCategories: 'Hozircha kategoriyalar yo‘q.',
+    notifications: 'Bildirishnomalar',
+    notificationsDescription: 'Ombordagi mahsulotlar haqida ilova ichidagi ogohlantirishlar.',
+    lowStockAlerts: 'Kam qolgan mahsulotlar',
+    lowStockThreshold: 'Kam qolgan deb hisoblash chegarasi',
+    outOfStockAlerts: 'Tugagan mahsulotlar',
+    lowStockNotice: 'Kam qoldi',
+    outOfStockNotice: 'Mahsulot tugagan',
+    noNotifications: 'Hozircha yangi bildirishnoma yo‘q.',
+    viewNotifications: 'Bildirishnomalar',
+    currentPasswordIncorrect: 'Joriy parol noto‘g‘ri.',
+    categoryTooLong: 'Kategoriya 80 belgidan oshmasin.',
   },
   en: {
     loginTitle: 'Sign in to your account',
@@ -213,6 +243,36 @@ const labels = {
     userRole: 'User',
     settingsSaved: 'Setting saved',
     emailHint: 'Use Gmail, iCloud, or another email address.',
+    profile: 'Profile',
+    profileDescription: 'Update your name and email address.',
+    displayName: 'Name',
+    saveProfile: 'Save profile',
+    profileSaved: 'Profile updated',
+    passwordSettings: 'Change password',
+    passwordSettingsDescription: 'Update your password to keep your account secure.',
+    currentPassword: 'Current password',
+    newPassword: 'New password',
+    confirmPassword: 'Confirm new password',
+    changePassword: 'Update password',
+    passwordChanged: 'Password updated',
+    passwordMismatch: 'The new passwords do not match.',
+    categories: 'Categories',
+    categoriesDescription: 'Add a category when creating or editing a product.',
+    category: 'Category',
+    categoryPlaceholder: 'For example: Electronics',
+    allCategories: 'All categories',
+    noCategories: 'No categories yet.',
+    notifications: 'Notifications',
+    notificationsDescription: 'In-app alerts about inventory levels.',
+    lowStockAlerts: 'Low-stock products',
+    lowStockThreshold: 'Low-stock threshold',
+    outOfStockAlerts: 'Out-of-stock products',
+    lowStockNotice: 'Low stock',
+    outOfStockNotice: 'Out of stock',
+    noNotifications: 'No new notifications.',
+    viewNotifications: 'Notifications',
+    currentPasswordIncorrect: 'The current password is incorrect.',
+    categoryTooLong: 'Category cannot exceed 80 characters.',
   },
   ru: {
     loginTitle: 'Войдите в аккаунт',
@@ -302,6 +362,36 @@ const labels = {
     userRole: 'Пользователь',
     settingsSaved: 'Настройка сохранена',
     emailHint: 'Можно использовать Gmail, iCloud и другие адреса.',
+    profile: 'Профиль',
+    profileDescription: 'Измените имя и адрес электронной почты.',
+    displayName: 'Имя',
+    saveProfile: 'Сохранить профиль',
+    profileSaved: 'Профиль обновлён',
+    passwordSettings: 'Смена пароля',
+    passwordSettingsDescription: 'Обновите пароль для защиты аккаунта.',
+    currentPassword: 'Текущий пароль',
+    newPassword: 'Новый пароль',
+    confirmPassword: 'Подтвердите новый пароль',
+    changePassword: 'Изменить пароль',
+    passwordChanged: 'Пароль обновлён',
+    passwordMismatch: 'Новые пароли не совпадают.',
+    categories: 'Категории',
+    categoriesDescription: 'Добавьте категорию при создании или редактировании товара.',
+    category: 'Категория',
+    categoryPlaceholder: 'Например: Электроника',
+    allCategories: 'Все категории',
+    noCategories: 'Категорий пока нет.',
+    notifications: 'Уведомления',
+    notificationsDescription: 'Уведомления в приложении об остатках товаров.',
+    lowStockAlerts: 'Мало на складе',
+    lowStockThreshold: 'Порог низкого остатка',
+    outOfStockAlerts: 'Нет в наличии',
+    lowStockNotice: 'Заканчивается',
+    outOfStockNotice: 'Товар закончился',
+    noNotifications: 'Новых уведомлений нет.',
+    viewNotifications: 'Уведомления',
+    currentPasswordIncorrect: 'Неверный текущий пароль.',
+    categoryTooLong: 'Название категории не должно превышать 80 символов.',
   },
 };
 
@@ -366,6 +456,14 @@ const apiErrors = {
     en: 'Image format is not supported.',
     ru: 'Формат изображения не поддерживается.',
   },
+  'Joriy parol noto‘g‘ri': {
+    en: 'The current password is incorrect.',
+    ru: 'Неверный текущий пароль.',
+  },
+  'Kategoriya 80 belgidan oshmasin': {
+    en: 'Category cannot exceed 80 characters.',
+    ru: 'Название категории не должно превышать 80 символов.',
+  },
 };
 
 function localizeError(detail, language) {
@@ -380,6 +478,21 @@ function formatMoney(value, language) {
     currency: 'UZS',
     maximumFractionDigits: 0,
   }).format(Number(value) || 0);
+}
+
+function getSavedNotificationPreferences() {
+  try {
+    const saved = JSON.parse(localStorage.getItem('shopx_notifications'));
+    return {
+      lowStock: saved?.lowStock !== false,
+      outOfStock: saved?.outOfStock !== false,
+      threshold: Number.isInteger(saved?.threshold) && saved.threshold >= 1 && saved.threshold <= 100
+        ? saved.threshold
+        : 5,
+    };
+  } catch {
+    return { lowStock: true, outOfStock: true, threshold: 5 };
+  }
 }
 
 async function request(path, options = {}, language = 'uz') {
@@ -429,6 +542,8 @@ function App() {
   const [busy, setBusy] = useState(false);
   const [page, setPage] = useState('items');
   const [products, setProducts] = useState([]);
+  const [categories, setCategories] = useState([]);
+  const [category, setCategory] = useState('');
   const [stats, setStats] = useState({});
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(false);
@@ -438,11 +553,22 @@ function App() {
     name: '',
     price: '',
     quantity: '',
+    category: '',
     description: '',
   });
   const [photo, setPhoto] = useState(null);
   const [photoPreview, setPhotoPreview] = useState('');
   const [toast, setToast] = useState('');
+  const [profileName, setProfileName] = useState('');
+  const [profileEmail, setProfileEmail] = useState('');
+  const [profileBusy, setProfileBusy] = useState(false);
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [passwordError, setPasswordError] = useState('');
+  const [passwordBusy, setPasswordBusy] = useState(false);
+  const [notificationPreferences, setNotificationPreferences] = useState(getSavedNotificationPreferences);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
   const toastTimer = useRef(null);
   const t = (key) => labels[language][key] || labels.uz[key] || key;
   const admin = user?.role === 'admin';
@@ -455,6 +581,15 @@ function App() {
   useEffect(() => {
     localStorage.setItem('shopx_theme', theme);
   }, [theme]);
+
+  useEffect(() => {
+    localStorage.setItem('shopx_notifications', JSON.stringify(notificationPreferences));
+  }, [notificationPreferences]);
+
+  useEffect(() => {
+    setProfileName(user?.name || '');
+    setProfileEmail(user?.email || '');
+  }, [user]);
 
   useEffect(() => {
     if (photoPreview.startsWith('blob:')) {
@@ -479,12 +614,13 @@ function App() {
     if (!user) return;
     setLoading(true);
     try {
-      const result = await request(
-        '/api/products?search=' + encodeURIComponent(search),
-        { signal },
-        language,
-      );
+      const query = `?search=${encodeURIComponent(search)}&category=${encodeURIComponent(category)}`;
+      const [result, availableCategories] = await Promise.all([
+        request('/api/products' + query, { signal }, language),
+        request('/api/categories', { signal }, language),
+      ]);
       setProducts(result);
+      setCategories(availableCategories);
       if (admin) {
         setStats(await request('/api/admin/stats', { signal }, language));
       }
@@ -510,7 +646,7 @@ function App() {
       clearTimeout(timer);
       controller.abort();
     };
-  }, [user, page, search]);
+  }, [user, page, search, category]);
 
   async function authSubmit(event) {
     event.preventDefault();
@@ -522,15 +658,13 @@ function App() {
         isLogin ? '/api/auth/login' : '/api/auth/register',
         {
           method: 'POST',
-          body: JSON.stringify(
-            isLogin ? { email: email.trim(), password } : {
+          body: JSON.stringify(isLogin ? { email: email.trim(), password } : {
               name: name.trim(),
               email: email.trim(),
               password,
-            },
-            language,
-          ),
+            }),
         },
+        language,
       );
       localStorage.setItem('shopx_token', data.access_token);
       localStorage.setItem('shopx_user', JSON.stringify(data.user));
@@ -540,6 +674,59 @@ function App() {
       setAuthError(error.message);
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function saveProfile(event) {
+    event.preventDefault();
+    setProfileBusy(true);
+    try {
+      const updated = await request(
+        '/api/auth/me',
+        {
+          method: 'PUT',
+          body: JSON.stringify({ name: profileName.trim(), email: profileEmail.trim() }),
+        },
+        language,
+      );
+      localStorage.setItem('shopx_user', JSON.stringify(updated));
+      setUser(updated);
+      notify(t('profileSaved'));
+    } catch (error) {
+      notify(error.message);
+    } finally {
+      setProfileBusy(false);
+    }
+  }
+
+  async function changePassword(event) {
+    event.preventDefault();
+    setPasswordError('');
+    if (newPassword !== confirmPassword) {
+      setPasswordError(t('passwordMismatch'));
+      return;
+    }
+    setPasswordBusy(true);
+    try {
+      await request(
+        '/api/auth/change-password',
+        {
+          method: 'POST',
+          body: JSON.stringify({
+            current_password: currentPassword,
+            new_password: newPassword,
+          }),
+        },
+        language,
+      );
+      setCurrentPassword('');
+      setNewPassword('');
+      setConfirmPassword('');
+      notify(t('passwordChanged'));
+    } catch (error) {
+      setPasswordError(error.message);
+    } finally {
+      setPasswordBusy(false);
     }
   }
 
@@ -553,7 +740,7 @@ function App() {
 
   function openAdd() {
     setEditing(null);
-    setForm({ name: '', price: '', quantity: '', description: '' });
+    setForm({ name: '', price: '', quantity: '', category: '', description: '' });
     setPhoto(null);
     setPhotoPreview('');
     setModal(true);
@@ -565,6 +752,7 @@ function App() {
       name: product.name,
       price: product.price,
       quantity: product.quantity,
+      category: product.category || '',
       description: product.description || '',
     });
     setPhoto(null);
@@ -607,6 +795,20 @@ function App() {
       page === 'stats' ? t('stats') :
         page === 'users' ? t('users') :
           page === 'settings' ? t('settings') : t('products');
+  const inventoryNotifications = products.flatMap((product) => {
+    const items = [];
+    if (
+      notificationPreferences.lowStock &&
+      product.quantity > 0 &&
+      product.quantity <= notificationPreferences.threshold
+    ) {
+      items.push({ id: `low-${product.id}`, type: 'low', product });
+    }
+    if (notificationPreferences.outOfStock && product.quantity === 0) {
+      items.push({ id: `out-${product.id}`, type: 'out', product });
+    }
+    return items;
+  });
 
   if (!user) {
     return (
@@ -776,7 +978,41 @@ function App() {
           <div className="crumb">{t('home')} <span>/</span> {pageTitle}</div>
           <div className="top-actions">
             <div className="top-icon" aria-hidden="true"><Mail size={18} /></div>
-            <div className="top-icon" aria-hidden="true"><Bell size={18} /><i /></div>
+            <div className="notification-wrap">
+              <button
+                type="button"
+                className="top-icon notification-button"
+                aria-label={t('viewNotifications')}
+                aria-expanded={notificationsOpen}
+                onClick={() => setNotificationsOpen(!notificationsOpen)}
+              >
+                <Bell size={18} />
+                {inventoryNotifications.length > 0 && (
+                  <span className="notification-count">{inventoryNotifications.length}</span>
+                )}
+              </button>
+              {notificationsOpen && (
+                <section className="notification-panel" aria-label={t('notifications')}>
+                  <h3>{t('notifications')}</h3>
+                  {inventoryNotifications.length === 0 ? (
+                    <p>{t('noNotifications')}</p>
+                  ) : (
+                    <ul>
+                      {inventoryNotifications.map((item) => (
+                        <li key={item.id}>
+                          <b>{item.product.name}</b>
+                          <span>
+                            {item.type === 'low'
+                              ? `${t('lowStockNotice')} · ${item.product.quantity} ${t('unit')}`
+                              : t('outOfStockNotice')}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </section>
+              )}
+            </div>
             <div className="top-user">{user.name}<ChevronDown size={15} /></div>
           </div>
         </header>
@@ -787,6 +1023,24 @@ function App() {
               setLanguage={setLanguage}
               theme={theme}
               setTheme={setTheme}
+              profileName={profileName}
+              setProfileName={setProfileName}
+              profileEmail={profileEmail}
+              setProfileEmail={setProfileEmail}
+              onProfileSave={saveProfile}
+              profileBusy={profileBusy}
+              currentPassword={currentPassword}
+              setCurrentPassword={setCurrentPassword}
+              newPassword={newPassword}
+              setNewPassword={setNewPassword}
+              confirmPassword={confirmPassword}
+              setConfirmPassword={setConfirmPassword}
+              passwordError={passwordError}
+              passwordBusy={passwordBusy}
+              onPasswordChange={changePassword}
+              categories={categories}
+              notificationPreferences={notificationPreferences}
+              setNotificationPreferences={setNotificationPreferences}
               t={t}
             />
           ) : (page === 'dashboard' || page === 'stats') && admin ? (
@@ -854,6 +1108,15 @@ function App() {
                     onChange={(event) => setSearch(event.target.value)}
                   />
                 </div>
+                <select
+                  className="category-filter"
+                  aria-label={t('category')}
+                  value={category}
+                  onChange={(event) => setCategory(event.target.value)}
+                >
+                  <option value="">{t('allCategories')}</option>
+                  {categories.map((value) => <option key={value} value={value}>{value}</option>)}
+                </select>
                 <div className="toolbar-right">
                   <span>{products.length} {t('itemCount')}</span>
                   <button className="filter-btn" onClick={() => setSearch('')}>
@@ -934,6 +1197,15 @@ function App() {
                 placeholder={t('productPlaceholder')}
                 value={form.name}
                 onChange={(event) => setForm({ ...form, name: event.target.value })}
+              />
+            </label>
+            <label className="input-label">
+              {t('category')}
+              <input
+                maxLength="80"
+                placeholder={t('categoryPlaceholder')}
+                value={form.category}
+                onChange={(event) => setForm({ ...form, category: event.target.value })}
               />
             </label>
             <div className="form-row">
@@ -1017,7 +1289,31 @@ function LanguageSelect({ language, setLanguage, t }) {
   );
 }
 
-function SettingsPage({ language, setLanguage, theme, setTheme, t }) {
+function SettingsPage({
+  language,
+  setLanguage,
+  theme,
+  setTheme,
+  profileName,
+  setProfileName,
+  profileEmail,
+  setProfileEmail,
+  onProfileSave,
+  profileBusy,
+  currentPassword,
+  setCurrentPassword,
+  newPassword,
+  setNewPassword,
+  confirmPassword,
+  setConfirmPassword,
+  passwordError,
+  passwordBusy,
+  onPasswordChange,
+  categories,
+  notificationPreferences,
+  setNotificationPreferences,
+  t,
+}) {
   return (
     <>
       <div className="page-head">
@@ -1047,6 +1343,144 @@ function SettingsPage({ language, setLanguage, theme, setTheme, t }) {
               <Moon size={19} /> {t('dark')}
             </button>
           </div>
+        </section>
+        <section className="settings-card">
+          <div className="settings-card-heading">
+            <Users size={20} />
+            <div><h3>{t('profile')}</h3><p>{t('profileDescription')}</p></div>
+          </div>
+          <form className="settings-form" onSubmit={onProfileSave}>
+            <label className="input-label">
+              {t('displayName')}
+              <input
+                required
+                minLength="2"
+                maxLength="120"
+                autoComplete="name"
+                value={profileName}
+                onChange={(event) => setProfileName(event.target.value)}
+              />
+            </label>
+            <label className="input-label">
+              {t('email')}
+              <input
+                required
+                type="email"
+                inputMode="email"
+                autoComplete="email"
+                autoCapitalize="none"
+                maxLength="254"
+                value={profileEmail}
+                onChange={(event) => setProfileEmail(event.target.value)}
+              />
+            </label>
+            <button className="primary" disabled={profileBusy}>
+              {profileBusy ? t('wait') : t('saveProfile')}
+            </button>
+          </form>
+        </section>
+        <section className="settings-card">
+          <div className="settings-card-heading">
+            <Package size={20} />
+            <div><h3>{t('categories')}</h3><p>{t('categoriesDescription')}</p></div>
+          </div>
+          <div className="category-list">
+            {categories.length === 0
+              ? <span className="settings-muted">{t('noCategories')}</span>
+              : categories.map((value) => <span className="product-category" key={value}>{value}</span>)}
+          </div>
+        </section>
+        <section className="settings-card">
+          <div className="settings-card-heading">
+            <Bell size={20} />
+            <div><h3>{t('notifications')}</h3><p>{t('notificationsDescription')}</p></div>
+          </div>
+          <label className="setting-toggle">
+            <span>{t('lowStockAlerts')}</span>
+            <input
+              type="checkbox"
+              checked={notificationPreferences.lowStock}
+              onChange={(event) => setNotificationPreferences((current) => ({
+                ...current,
+                lowStock: event.target.checked,
+              }))}
+            />
+          </label>
+          <label className="input-label threshold-setting">
+            {t('lowStockThreshold')}
+            <input
+              type="number"
+              min="1"
+              max="100"
+              value={notificationPreferences.threshold}
+              onChange={(event) => setNotificationPreferences((current) => ({
+                ...current,
+                threshold: Math.min(100, Math.max(1, Number(event.target.value) || 1)),
+              }))}
+            />
+          </label>
+          <label className="setting-toggle">
+            <span>{t('outOfStockAlerts')}</span>
+            <input
+              type="checkbox"
+              checked={notificationPreferences.outOfStock}
+              onChange={(event) => setNotificationPreferences((current) => ({
+                ...current,
+                outOfStock: event.target.checked,
+              }))}
+            />
+          </label>
+        </section>
+        <section className="settings-card">
+          <div className="settings-card-heading">
+            <Lock size={20} />
+            <div>
+              <h3>{t('passwordSettings')}</h3>
+              <p>{t('passwordSettingsDescription')}</p>
+            </div>
+          </div>
+          <form className="settings-form" onSubmit={onPasswordChange}>
+            <label className="input-label">
+              {t('currentPassword')}
+              <input
+                required
+                type="password"
+                autoComplete="current-password"
+                minLength="6"
+                maxLength="128"
+                value={currentPassword}
+                onChange={(event) => setCurrentPassword(event.target.value)}
+              />
+            </label>
+            <label className="input-label">
+              {t('newPassword')}
+              <input
+                required
+                type="password"
+                autoComplete="new-password"
+                minLength="6"
+                maxLength="128"
+                value={newPassword}
+                onChange={(event) => setNewPassword(event.target.value)}
+              />
+            </label>
+            <label className="input-label">
+              {t('confirmPassword')}
+              <input
+                required
+                type="password"
+                autoComplete="new-password"
+                minLength="6"
+                maxLength="128"
+                value={confirmPassword}
+                onChange={(event) => setConfirmPassword(event.target.value)}
+              />
+            </label>
+            {passwordError && <div className="error" role="alert">{passwordError}</div>}
+            <button className="primary" disabled={passwordBusy}>
+              {passwordBusy ? t('wait') : t('changePassword')}
+            </button>
+          </form>
         </section>
         <section className="settings-card">
           <div className="settings-card-heading">
@@ -1120,6 +1554,7 @@ function ProductGrid({ products, admin, openEdit, deleteProduct, loading, t, lan
           <div className="product-info">
             <small className="sku">SKU-{String(product.id).padStart(5, '0')}</small>
             <h3>{product.name}</h3>
+            {product.category && <span className="product-category">{product.category}</span>}
             {product.description && <p className="desc">{product.description}</p>}
             <div className="product-meta">
               <div><small>{t('price')}</small><b>{formatMoney(product.price, language)}</b></div>

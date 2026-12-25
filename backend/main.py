@@ -9,7 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from jose import jwt, JWTError
 from pydantic import BaseModel, EmailStr
-from sqlalchemy import create_engine, Column, Integer, String, Float, DateTime, func
+from sqlalchemy import create_engine, Column, Integer, String, Float, DateTime, func, inspect, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import declarative_base, sessionmaker, Session
 
@@ -42,11 +42,16 @@ class Product(Base):
     name = Column(String(180), nullable=False)
     price = Column(Float, nullable=False)
     quantity = Column(Integer, nullable=False, default=0)
+    category = Column(String(80), nullable=False, default="")
     image = Column(String(500), nullable=True)
     description = Column(String(1000), nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)
 
 Base.metadata.create_all(bind=engine)
+with engine.begin() as connection:
+    product_columns = {column["name"] for column in inspect(connection).get_columns("products")}
+    if "category" not in product_columns:
+        connection.execute(text("ALTER TABLE products ADD COLUMN category VARCHAR(80) NOT NULL DEFAULT ''"))
 app = FastAPI(title="ShopX API", version="1.0.0")
 app.add_middleware(CORSMiddleware, allow_origins=ALLOWED_ORIGINS, allow_credentials=True, allow_methods=["*"], allow_headers=["*"])
 app.mount("/uploads", StaticFiles(directory=str(UPLOAD_DIR)), name="uploads")
@@ -73,7 +78,7 @@ def user_dict(user: User):
     return {"id": user.id, "name": user.name, "email": user.email, "role": user.role}
 
 def product_dict(p: Product):
-    return {"id": p.id, "name": p.name, "price": p.price, "quantity": p.quantity, "image": p.image, "description": p.description, "created_at": p.created_at.isoformat() if p.created_at else None}
+    return {"id": p.id, "name": p.name, "price": p.price, "quantity": p.quantity, "category": p.category, "image": p.image, "description": p.description, "created_at": p.created_at.isoformat() if p.created_at else None}
 
 def make_token(user: User):
     return jwt.encode({"sub": str(user.id), "role": user.role, "exp": datetime.now(timezone.utc) + timedelta(days=7)}, SECRET_KEY, algorithm=ALGORITHM)
@@ -104,6 +109,12 @@ class RegisterIn(BaseModel):
 class LoginIn(BaseModel):
     email: EmailStr
     password: str
+class ProfileUpdateIn(BaseModel):
+    name: str
+    email: EmailStr
+class PasswordChangeIn(BaseModel):
+    current_password: str
+    new_password: str
 
 @app.on_event("startup")
 def seed_admin():
@@ -150,10 +161,41 @@ def login(data: LoginIn, db: Session = Depends(get_db)):
 @app.get("/api/auth/me")
 def me(user: User = Depends(get_current_user)): return user_dict(user)
 
+@app.put("/api/auth/me")
+def update_me(data: ProfileUpdateIn, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    name = data.name.strip()
+    if not name: raise HTTPException(status_code=400, detail="Ism bo‘sh bo‘lishi mumkin emas")
+    if len(name) > 120: raise HTTPException(status_code=400, detail="Ism 120 belgidan oshmasin")
+    user.name = name
+    user.email = data.email.lower()
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status_code=409, detail="Bu email allaqachon ro‘yxatdan o‘tgan")
+    db.refresh(user)
+    return user_dict(user)
+
+@app.post("/api/auth/change-password")
+def change_password(data: PasswordChangeIn, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    if not verify_password(data.current_password, user.password_hash):
+        raise HTTPException(status_code=400, detail="Joriy parol noto‘g‘ri")
+    if len(data.new_password) < 6:
+        raise HTTPException(status_code=400, detail="Parol kamida 6 ta belgidan iborat bo‘lsin")
+    user.password_hash = hash_password(data.new_password)
+    db.commit()
+    return {"message": "Parol yangilandi"}
+
+@app.get("/api/categories")
+def list_categories(db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    rows = db.query(Product.category).filter(Product.category != "").distinct().order_by(Product.category).all()
+    return [row[0] for row in rows]
+
 @app.get("/api/products")
-def list_products(search: str = "", db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+def list_products(search: str = "", category: str = "", db: Session = Depends(get_db), user: User = Depends(get_current_user)):
     q = db.query(Product)
     if search.strip(): q = q.filter(Product.name.ilike(f"%{search.strip()}%"))
+    if category.strip(): q = q.filter(Product.category == category.strip())
     return [product_dict(p) for p in q.order_by(Product.created_at.desc()).all()]
 
 @app.get("/api/products/{product_id}")
@@ -163,8 +205,10 @@ def get_product(product_id: int, db: Session = Depends(get_db), user: User = Dep
     return product_dict(p)
 
 @app.post("/api/products")
-def create_product(name: str = Form(...), price: float = Form(...), quantity: int = Form(...), description: str = Form(""), image: Optional[UploadFile] = File(None), db: Session = Depends(get_db), admin: User = Depends(admin_only)):
+def create_product(name: str = Form(...), price: float = Form(...), quantity: int = Form(...), description: str = Form(""), category: str = Form(""), image: Optional[UploadFile] = File(None), db: Session = Depends(get_db), admin: User = Depends(admin_only)):
     if price < 0 or quantity < 0: raise HTTPException(status_code=400, detail="Narx va miqdor manfiy bo‘lishi mumkin emas")
+    category = category.strip()
+    if len(category) > 80: raise HTTPException(status_code=400, detail="Kategoriya 80 belgidan oshmasin")
     image_url = None
     if image and image.filename:
         ext = Path(image.filename).suffix.lower()
@@ -174,16 +218,18 @@ def create_product(name: str = Form(...), price: float = Form(...), quantity: in
         if len(content) > 5 * 1024 * 1024: raise HTTPException(status_code=400, detail="Rasm hajmi 5 MB dan oshmasin")
         filename = f"{uuid.uuid4().hex}{ext}"
         (UPLOAD_DIR / filename).write_bytes(content); image_url = f"/uploads/{filename}"
-    p = Product(name=name.strip(), price=price, quantity=quantity, description=description.strip(), image=image_url)
+    p = Product(name=name.strip(), price=price, quantity=quantity, category=category, description=description.strip(), image=image_url)
     db.add(p); db.commit(); db.refresh(p)
     return product_dict(p)
 
 @app.put("/api/products/{product_id}")
-def update_product(product_id: int, name: str = Form(...), price: float = Form(...), quantity: int = Form(...), description: str = Form(""), image: Optional[UploadFile] = File(None), db: Session = Depends(get_db), admin: User = Depends(admin_only)):
+def update_product(product_id: int, name: str = Form(...), price: float = Form(...), quantity: int = Form(...), description: str = Form(""), category: str = Form(""), image: Optional[UploadFile] = File(None), db: Session = Depends(get_db), admin: User = Depends(admin_only)):
     p = db.query(Product).filter(Product.id == product_id).first()
     if not p: raise HTTPException(status_code=404, detail="Mahsulot topilmadi")
     if price < 0 or quantity < 0: raise HTTPException(status_code=400, detail="Narx va miqdor manfiy bo‘lishi mumkin emas")
-    p.name=name.strip(); p.price=price; p.quantity=quantity; p.description=description.strip()
+    category = category.strip()
+    if len(category) > 80: raise HTTPException(status_code=400, detail="Kategoriya 80 belgidan oshmasin")
+    p.name=name.strip(); p.price=price; p.quantity=quantity; p.category=category; p.description=description.strip()
     if image and image.filename:
         ext=Path(image.filename).suffix.lower()
         if ext not in {".jpg", ".jpeg", ".png", ".webp", ".gif"}: raise HTTPException(status_code=400, detail="Rasm formati noto‘g‘ri")
