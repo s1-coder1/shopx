@@ -1,4 +1,5 @@
-import os, uuid, hashlib, hmac
+import os, uuid, hashlib, hmac, secrets, smtplib, ssl
+from email.message import EmailMessage
 from dotenv import load_dotenv
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -18,12 +19,28 @@ load_dotenv(BASE / ".env")
 UPLOAD_DIR = Path(os.getenv("UPLOAD_DIR", str(BASE / "uploads")))
 UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 DATABASE_URL = os.getenv("DATABASE_URL", f"sqlite:///{BASE / 'shopx.db'}")
+if DATABASE_URL.startswith("postgres://"):
+    DATABASE_URL = DATABASE_URL.replace("postgres://", "postgresql+psycopg://", 1)
+elif DATABASE_URL.startswith("postgresql://"):
+    DATABASE_URL = DATABASE_URL.replace("postgresql://", "postgresql+psycopg://", 1)
+if os.getenv("VERCEL") and DATABASE_URL.startswith("sqlite"):
+    raise RuntimeError("Set DATABASE_URL to a persistent PostgreSQL database on Vercel.")
 SECRET_KEY = os.getenv("SECRET_KEY", "change-this-secret-key-before-production")
 ALLOWED_ORIGINS = [origin.strip() for origin in os.getenv("ALLOWED_ORIGINS", "").split(",") if origin.strip()]
 ADMIN_EMAIL = os.getenv("ADMIN_EMAIL")
 ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD")
+SMTP_HOST = os.getenv("SMTP_HOST", "").strip()
+SMTP_PORT = os.getenv("SMTP_PORT", "587").strip()
+SMTP_USERNAME = os.getenv("SMTP_USERNAME", "").strip()
+SMTP_PASSWORD = os.getenv("SMTP_PASSWORD", "")
+SMTP_FROM_EMAIL = os.getenv("SMTP_FROM_EMAIL", "").strip()
+SMTP_USE_SSL = os.getenv("SMTP_USE_SSL", "false").strip().lower() in {"1", "true", "yes"}
 ALGORITHM = "HS256"
-engine = create_engine(DATABASE_URL, connect_args={"check_same_thread": False} if DATABASE_URL.startswith("sqlite") else {})
+engine = create_engine(
+    DATABASE_URL,
+    connect_args={"check_same_thread": False} if DATABASE_URL.startswith("sqlite") else {},
+    pool_pre_ping=True,
+)
 SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False)
 Base = declarative_base()
 
@@ -46,6 +63,15 @@ class Product(Base):
     image = Column(String(500), nullable=True)
     description = Column(String(1000), nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)
+
+class PasswordReset(Base):
+    __tablename__ = "password_resets"
+    id = Column(Integer, primary_key=True, index=True)
+    email = Column(String(255), index=True, nullable=False)
+    code_hash = Column(String(64), nullable=False)
+    expires_at = Column(DateTime, nullable=False)
+    attempts = Column(Integer, nullable=False, default=0)
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
 
 Base.metadata.create_all(bind=engine)
 with engine.begin() as connection:
@@ -115,6 +141,55 @@ class ProfileUpdateIn(BaseModel):
 class PasswordChangeIn(BaseModel):
     current_password: Optional[str] = None
     new_password: str
+class PasswordResetRequestIn(BaseModel):
+    email: EmailStr
+class PasswordResetCompleteIn(BaseModel):
+    email: EmailStr
+    code: str
+    new_password: str
+
+def password_reset_code_hash(email: str, code: str) -> str:
+    message = f"{email}:{code}".encode()
+    return hmac.new(SECRET_KEY.encode(), message, hashlib.sha256).hexdigest()
+
+def send_password_reset_code(email: str, code: str) -> None:
+    if not all((SMTP_HOST, SMTP_USERNAME, SMTP_PASSWORD, SMTP_FROM_EMAIL)):
+        raise HTTPException(status_code=503, detail="Email yuborish xizmati sozlanmagan.")
+    try:
+        port = int(SMTP_PORT)
+    except ValueError as error:
+        raise HTTPException(status_code=503, detail="SMTP sozlamalari noto‘g‘ri.") from error
+    if not 1 <= port <= 65535:
+        raise HTTPException(status_code=503, detail="SMTP sozlamalari noto‘g‘ri.")
+
+    message = EmailMessage()
+    message["Subject"] = "ShopX parolni tiklash kodi"
+    message["From"] = SMTP_FROM_EMAIL
+    message["To"] = email
+    message.set_content(
+        f"ShopX hisobingiz uchun parolni tiklash kodi: {code}\n"
+        "Kod 10 daqiqa davomida amal qiladi. Agar bu so‘rovni siz yubormagan bo‘lsangiz, "
+        "ushbu xabarni e’tiborsiz qoldiring."
+    )
+    try:
+        if SMTP_USE_SSL:
+            with smtplib.SMTP_SSL(
+                SMTP_HOST,
+                port,
+                timeout=10,
+                context=ssl.create_default_context(),
+            ) as server:
+                server.login(SMTP_USERNAME, SMTP_PASSWORD)
+                server.send_message(message)
+        else:
+            with smtplib.SMTP(SMTP_HOST, port, timeout=10) as server:
+                server.ehlo()
+                server.starttls(context=ssl.create_default_context())
+                server.ehlo()
+                server.login(SMTP_USERNAME, SMTP_PASSWORD)
+                server.send_message(message)
+    except (OSError, smtplib.SMTPException) as error:
+        raise HTTPException(status_code=503, detail="Email yuborilmadi. Keyinroq qayta urinib ko‘ring.") from error
 
 @app.on_event("startup")
 def seed_admin():
@@ -180,6 +255,80 @@ def change_password(data: PasswordChangeIn, db: Session = Depends(get_db), user:
     if len(data.new_password) < 6:
         raise HTTPException(status_code=400, detail="Parol kamida 6 ta belgidan iborat bo‘lsin")
     user.password_hash = hash_password(data.new_password)
+    db.commit()
+    return {"message": "Parol yangilandi"}
+
+@app.post("/api/auth/forgot-password")
+def forgot_password(data: PasswordResetRequestIn, db: Session = Depends(get_db)):
+    email = data.email.lower()
+    now = datetime.utcnow()
+    message = {"message": "Agar email ro‘yxatdan o‘tgan bo‘lsa, tiklash kodi yuborildi."}
+
+    if not all((SMTP_HOST, SMTP_USERNAME, SMTP_PASSWORD, SMTP_FROM_EMAIL)):
+        raise HTTPException(status_code=503, detail="Email yuborish xizmati sozlanmagan.")
+
+    user = db.query(User).filter(User.email == email).first()
+    if not user:
+        return message
+
+    recent_reset = (
+        db.query(PasswordReset)
+        .filter(PasswordReset.email == email)
+        .order_by(PasswordReset.created_at.desc())
+        .first()
+    )
+    if recent_reset and now - recent_reset.created_at < timedelta(seconds=60):
+        return message
+
+    code = f"{secrets.randbelow(1_000_000):06d}"
+    db.query(PasswordReset).filter(PasswordReset.email == email).delete(synchronize_session=False)
+    reset = PasswordReset(
+        email=email,
+        code_hash=password_reset_code_hash(email, code),
+        expires_at=now + timedelta(minutes=10),
+        attempts=0,
+        created_at=now,
+    )
+    db.add(reset)
+    db.commit()
+    try:
+        send_password_reset_code(email, code)
+    except HTTPException:
+        db.delete(reset)
+        db.commit()
+        raise
+    return message
+
+@app.post("/api/auth/reset-password")
+def reset_password(data: PasswordResetCompleteIn, db: Session = Depends(get_db)):
+    email = data.email.lower()
+    now = datetime.utcnow()
+    reset = (
+        db.query(PasswordReset)
+        .filter(PasswordReset.email == email)
+        .order_by(PasswordReset.created_at.desc())
+        .first()
+    )
+    if not reset or reset.expires_at <= now or reset.attempts >= 5:
+        raise HTTPException(status_code=400, detail="Tasdiqlash kodi noto‘g‘ri yoki muddati tugagan.")
+    if len(data.code) != 6 or not data.code.isdigit() or not hmac.compare_digest(
+        reset.code_hash,
+        password_reset_code_hash(email, data.code),
+    ):
+        reset.attempts += 1
+        db.commit()
+        raise HTTPException(status_code=400, detail="Tasdiqlash kodi noto‘g‘ri yoki muddati tugagan.")
+    if len(data.new_password) < 6:
+        raise HTTPException(status_code=400, detail="Parol kamida 6 ta belgidan iborat bo‘lsin")
+
+    user = db.query(User).filter(User.email == email).first()
+    if not user:
+        db.delete(reset)
+        db.commit()
+        raise HTTPException(status_code=400, detail="Tasdiqlash kodi noto‘g‘ri yoki muddati tugagan.")
+
+    user.password_hash = hash_password(data.new_password)
+    db.delete(reset)
     db.commit()
     return {"message": "Parol yangilandi"}
 

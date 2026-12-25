@@ -6,6 +6,7 @@ ShopX is an Uzbek-language product inventory/catalog application with separate a
 - Admin and user roles with JWT authentication.
 - Optional seeded admin account configured through `ADMIN_EMAIL` and `ADMIN_PASSWORD`.
 - User self-registration; new accounts always receive the `user` role.
+- Users can request an expiring email verification code to reset a forgotten password.
 - Users can update their profile and password, select a display theme and language, and configure in-app stock alerts.
 - Admin can add, edit and delete products, upload a product image, set price and quantity, and view inventory statistics.
 - Products can be assigned to categories, which users can use to filter the catalog.
@@ -43,9 +44,9 @@ Copy `backend/.env.example` to `backend/.env` for local development. Set a uniqu
 
 ## Deploy
 
-The frontend and backend are deployed as separate Vercel projects. Configure the backend project with `SECRET_KEY`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `DATABASE_URL=sqlite:////tmp/shopx.db`, `UPLOAD_DIR=/tmp/uploads`, and `ALLOWED_ORIGINS=https://shopx-gold.vercel.app`. Configure the frontend project with `VITE_API_URL=https://shopx-api-blush.vercel.app`.
+The frontend and backend are deployed as separate Vercel projects. Configure the backend project with `SECRET_KEY`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, a pooled Neon PostgreSQL `DATABASE_URL`, `UPLOAD_DIR=/tmp/uploads`, `ALLOWED_ORIGINS=https://shopx-gold.vercel.app`, and the SMTP variables shown in `backend/.env.example`. For Gmail, use a Google App Password (not the normal account password). Configure the frontend project with `VITE_API_URL=https://shopx-api-blush.vercel.app`.
 
-Vercel's `/tmp` storage is temporary and local to a function instance. It is suitable for a demo, but database records and uploaded images are not guaranteed to persist or be shared between instances. Use a managed database and object storage for production data.
+Vercel's `/tmp` storage is temporary and local to a function instance. Database records must use Neon PostgreSQL so they persist and are shared between instances; uploaded images in `/tmp` are still temporary.
 
 ## Notes
 This is a runnable starter application. Before public production deployment, configure a restrictive CORS allowlist, HTTPS, a strong secret key, upload scanning/storage limits, database backups, and rate limiting. When both admin environment variables are set, the configured admin account is created only if it does not exist; its password can then be changed in Settings.

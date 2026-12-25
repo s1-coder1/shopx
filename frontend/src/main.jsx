@@ -41,6 +41,14 @@ const labels = {
     registerTitle: 'Yangi hisob yarating',
     login: 'Kirish',
     register: "Ro‘yxatdan o‘tish",
+    forgotPassword: 'Parolni unutdingizmi?',
+    forgotPasswordTitle: 'Parolni tiklash',
+    resetPasswordTitle: 'Yangi parolni o‘rnating',
+    resetCode: 'Emailga kelgan 6 xonali kod',
+    sendResetCode: 'Tiklash kodini yuborish',
+    resetCodeSent: 'Agar bu email ro‘yxatdan o‘tgan bo‘lsa, tiklash kodi yuborildi. Spam papkasini ham tekshiring.',
+    passwordResetSuccess: 'Parol yangilandi. Yangi parol bilan kiring.',
+    backToLogin: 'Kirish sahifasiga qaytish',
     name: 'Ismingiz',
     email: 'Email manzili',
     password: 'Parol',
@@ -161,6 +169,14 @@ const labels = {
     registerTitle: 'Create a new account',
     login: 'Sign in',
     register: 'Create account',
+    forgotPassword: 'Forgot password?',
+    forgotPasswordTitle: 'Reset your password',
+    resetPasswordTitle: 'Set a new password',
+    resetCode: '6-digit code sent to your email',
+    sendResetCode: 'Send reset code',
+    resetCodeSent: 'If this email is registered, a reset code has been sent. Check your spam folder too.',
+    passwordResetSuccess: 'Password updated. Sign in with your new password.',
+    backToLogin: 'Back to sign in',
     name: 'Your name',
     email: 'Email address',
     password: 'Password',
@@ -281,6 +297,14 @@ const labels = {
     registerTitle: 'Создайте новый аккаунт',
     login: 'Войти',
     register: 'Зарегистрироваться',
+    forgotPassword: 'Забыли пароль?',
+    forgotPasswordTitle: 'Восстановление пароля',
+    resetPasswordTitle: 'Задайте новый пароль',
+    resetCode: '6-значный код из письма',
+    sendResetCode: 'Отправить код восстановления',
+    resetCodeSent: 'Если этот email зарегистрирован, код отправлен. Также проверьте папку «Спам».',
+    passwordResetSuccess: 'Пароль обновлён. Войдите с новым паролем.',
+    backToLogin: 'Вернуться ко входу',
     name: 'Ваше имя',
     email: 'Адрес электронной почты',
     password: 'Пароль',
@@ -463,6 +487,22 @@ const apiErrors = {
     en: 'The current password is incorrect.',
     ru: 'Неверный текущий пароль.',
   },
+  'Email yuborish xizmati sozlanmagan.': {
+    en: 'Email delivery is not configured.',
+    ru: 'Отправка электронной почты не настроена.',
+  },
+  'SMTP sozlamalari noto‘g‘ri.': {
+    en: 'SMTP settings are invalid.',
+    ru: 'Настройки SMTP неверны.',
+  },
+  'Email yuborilmadi. Keyinroq qayta urinib ko‘ring.': {
+    en: 'The email could not be sent. Please try again later.',
+    ru: 'Не удалось отправить письмо. Попробуйте позже.',
+  },
+  'Tasdiqlash kodi noto‘g‘ri yoki muddati tugagan.': {
+    en: 'The reset code is invalid or has expired.',
+    ru: 'Код восстановления неверен или срок его действия истёк.',
+  },
   'Kategoriya 80 belgidan oshmasin': {
     en: 'Category cannot exceed 80 characters.',
     ru: 'Название категории не должно превышать 80 символов.',
@@ -540,6 +580,11 @@ function App() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
+  const [authMessage, setAuthMessage] = useState('');
+  const [forgotStep, setForgotStep] = useState('email');
+  const [resetCode, setResetCode] = useState('');
+  const [resetPassword, setResetPassword] = useState('');
+  const [resetPasswordConfirm, setResetPasswordConfirm] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [authError, setAuthError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -654,6 +699,7 @@ function App() {
   async function authSubmit(event) {
     event.preventDefault();
     setAuthError('');
+    setAuthMessage('');
     setBusy(true);
     try {
       const isLogin = authMode === 'login';
@@ -673,6 +719,65 @@ function App() {
       localStorage.setItem('shopx_user', JSON.stringify(data.user));
       setUser(data.user);
       setPage('items');
+    } catch (error) {
+      setAuthError(error.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function requestPasswordReset(event) {
+    event.preventDefault();
+    setAuthError('');
+    setAuthMessage('');
+    setBusy(true);
+    try {
+      await request(
+        '/api/auth/forgot-password',
+        {
+          method: 'POST',
+          body: JSON.stringify({ email: email.trim() }),
+        },
+        language,
+      );
+      setForgotStep('code');
+      setAuthMessage(t('resetCodeSent'));
+    } catch (error) {
+      setAuthError(error.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function submitPasswordReset(event) {
+    event.preventDefault();
+    setAuthError('');
+    setAuthMessage('');
+    if (resetPassword !== resetPasswordConfirm) {
+      setAuthError(t('passwordMismatch'));
+      return;
+    }
+    setBusy(true);
+    try {
+      await request(
+        '/api/auth/reset-password',
+        {
+          method: 'POST',
+          body: JSON.stringify({
+            email: email.trim(),
+            code: resetCode.trim(),
+            new_password: resetPassword,
+          }),
+        },
+        language,
+      );
+      setAuthMode('login');
+      setForgotStep('email');
+      setResetCode('');
+      setResetPassword('');
+      setResetPasswordConfirm('');
+      setPassword('');
+      setAuthMessage(t('passwordResetSuccess'));
     } catch (error) {
       setAuthError(error.message);
     } finally {
@@ -825,33 +930,114 @@ function App() {
               <ShoppingBag size={35} fill="white" strokeWidth={1.7} />
             </div>
             <h1>ShopX</h1>
-            <p>{authMode === 'login' ? t('loginTitle') : t('registerTitle')}</p>
+            <p>
+              {authMode === 'forgot'
+                ? t(forgotStep === 'email' ? 'forgotPasswordTitle' : 'resetPasswordTitle')
+                : authMode === 'login' ? t('loginTitle') : t('registerTitle')}
+            </p>
           </div>
-          <div className="auth-tabs">
-            <button
-              type="button"
-              className={authMode === 'login' ? 'active' : ''}
-              aria-pressed={authMode === 'login'}
-              onClick={() => {
-                setAuthMode('login');
-                setAuthError('');
-              }}
+          {authMode !== 'forgot' && (
+            <div className="auth-tabs">
+              <button
+                type="button"
+                className={authMode === 'login' ? 'active' : ''}
+                aria-pressed={authMode === 'login'}
+                onClick={() => {
+                  setAuthMode('login');
+                  setAuthError('');
+                  setAuthMessage('');
+                }}
+              >
+                {t('login')}
+              </button>
+              <button
+                type="button"
+                className={authMode === 'register' ? 'active' : ''}
+                aria-pressed={authMode === 'register'}
+                onClick={() => {
+                  setAuthMode('register');
+                  setAuthError('');
+                  setAuthMessage('');
+                }}
+              >
+                {t('register')}
+              </button>
+            </div>
+          )}
+          {authMessage && <div className="auth-message" role="status">{authMessage}</div>}
+          {authMode === 'forgot' ? (
+            <form
+              onSubmit={forgotStep === 'email' ? requestPasswordReset : submitPasswordReset}
+              className="auth-form"
             >
-              {t('login')}
-            </button>
-            <button
-              type="button"
-              className={authMode === 'register' ? 'active' : ''}
-              aria-pressed={authMode === 'register'}
-              onClick={() => {
-                setAuthMode('register');
-                setAuthError('');
-              }}
-            >
-              {t('register')}
-            </button>
-          </div>
-          <form onSubmit={authSubmit} className="auth-form">
+              <div className="field">
+                <Mail aria-hidden="true" />
+                <input
+                  type="email"
+                  inputMode="email"
+                  autoComplete="email"
+                  autoCapitalize="none"
+                  spellCheck="false"
+                  placeholder={t('email')}
+                  aria-label={t('email')}
+                  value={email}
+                  onChange={(event) => setEmail(event.target.value)}
+                  readOnly={forgotStep === 'code'}
+                  required
+                />
+              </div>
+              {forgotStep === 'code' && (
+                <>
+                  <div className="field">
+                    <Lock aria-hidden="true" />
+                    <input
+                      inputMode="numeric"
+                      autoComplete="one-time-code"
+                      placeholder={t('resetCode')}
+                      aria-label={t('resetCode')}
+                      value={resetCode}
+                      onChange={(event) => setResetCode(event.target.value.replace(/\D/g, '').slice(0, 6))}
+                      minLength="6"
+                      maxLength="6"
+                      required
+                    />
+                  </div>
+                  <label className="input-label auth-password-label">
+                    {t('newPassword')}
+                    <input
+                      type="password"
+                      autoComplete="new-password"
+                      value={resetPassword}
+                      onChange={(event) => setResetPassword(event.target.value)}
+                      minLength="6"
+                      maxLength="128"
+                      required
+                    />
+                  </label>
+                  <label className="input-label auth-password-label">
+                    {t('confirmPassword')}
+                    <input
+                      type="password"
+                      autoComplete="new-password"
+                      value={resetPasswordConfirm}
+                      onChange={(event) => setResetPasswordConfirm(event.target.value)}
+                      minLength="6"
+                      maxLength="128"
+                      required
+                    />
+                  </label>
+                </>
+              )}
+              {authError && <div className="error" role="alert">{authError}</div>}
+              <button className="primary wide" disabled={busy}>
+                {busy
+                  ? t('wait')
+                  : forgotStep === 'email' ? t('sendResetCode') : t('changePassword')}
+                <ArrowRight size={20} />
+              </button>
+            </form>
+          ) : (
+            <form onSubmit={authSubmit} className="auth-form">
             {authMode === 'register' && (
               <div className="field">
                 <Users aria-hidden="true" />
@@ -905,6 +1091,23 @@ function App() {
                 {showPassword ? <EyeOff /> : <Eye />}
               </button>
             </div>
+            {authMode === 'login' && (
+              <button
+                type="button"
+                className="auth-link"
+                onClick={() => {
+                  setAuthMode('forgot');
+                  setForgotStep('email');
+                  setResetCode('');
+                  setResetPassword('');
+                  setResetPasswordConfirm('');
+                  setAuthError('');
+                  setAuthMessage('');
+                }}
+              >
+                {t('forgotPassword')}
+              </button>
+            )}
             <p className="email-hint">{t('emailHint')}</p>
             {authError && <div className="error" role="alert">{authError}</div>}
             <button className="primary wide" disabled={busy}>
@@ -914,17 +1117,34 @@ function App() {
               <ArrowRight size={20} />
             </button>
           </form>
+          )}
           <div className="auth-foot">
-            {authMode === 'login' ? t('noAccount') : t('hasAccount')}
-            <button
-              type="button"
-              onClick={() => {
-                setAuthMode(authMode === 'login' ? 'register' : 'login');
-                setAuthError('');
-              }}
-            >
-              {authMode === 'login' ? t('register') : t('login')}
-            </button>
+            {authMode === 'forgot' ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setAuthMode('login');
+                  setAuthError('');
+                  setAuthMessage('');
+                }}
+              >
+                {t('backToLogin')}
+              </button>
+            ) : (
+              <>
+                {authMode === 'login' ? t('noAccount') : t('hasAccount')}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAuthMode(authMode === 'login' ? 'register' : 'login');
+                    setAuthError('');
+                    setAuthMessage('');
+                  }}
+                >
+                  {authMode === 'login' ? t('register') : t('login')}
+                </button>
+              </>
+            )}
           </div>
           <div className="auth-note">{t('shopNote')}</div>
           <LanguageSelect language={language} setLanguage={setLanguage} t={t} />

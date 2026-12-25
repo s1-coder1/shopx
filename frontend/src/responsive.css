@@ -5,6 +5,31 @@
   margin: -7px 2px 0;
 }
 
+.auth-link {
+  justify-self: end;
+  margin: -7px 2px 0;
+  padding: 0;
+  color: #7138e8;
+  background: none;
+  border: 0;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.auth-link:hover {
+  text-decoration: underline;
+}
+
+.auth-message {
+  margin: -10px 0 16px;
+  padding: 11px 13px;
+  color: #176b48;
+  background: #e9f8ef;
+  border-radius: 10px;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
 .settings-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -319,11 +344,17 @@ textarea:focus-visible {
 [data-theme='dark'] .profile small,
 [data-theme='dark'] .settings-card-heading p,
 [data-theme='dark'] .email-hint,
+[data-theme='dark'] .auth-link,
 [data-theme='dark'] .settings-hint,
 [data-theme='dark'] .stat-card small,
 [data-theme='dark'] .product-meta small,
 [data-theme='dark'] .product-value span {
   color: #a6a9b8;
+}
+
+[data-theme='dark'] .auth-message {
+  color: #b9f0d1;
+  background: #1e392c;
 }
 
 [data-theme='dark'] .settings-card-heading h3,
