@@ -113,7 +113,7 @@ class ProfileUpdateIn(BaseModel):
     name: str
     email: EmailStr
 class PasswordChangeIn(BaseModel):
-    current_password: str
+    current_password: Optional[str] = None
     new_password: str
 
 @app.on_event("startup")
@@ -125,10 +125,6 @@ def seed_admin():
         admin = db.query(User).filter(User.email == ADMIN_EMAIL.lower()).first()
         if not admin:
             db.add(User(name="ShopX Admin", email=ADMIN_EMAIL.lower(), password_hash=hash_password(ADMIN_PASSWORD), role="admin")); db.commit()
-        elif not verify_password(ADMIN_PASSWORD, admin.password_hash):
-            admin.password_hash = hash_password(ADMIN_PASSWORD)
-            admin.role = "admin"
-            db.commit()
     finally: db.close()
 
 @app.get("/api/health")
@@ -178,8 +174,9 @@ def update_me(data: ProfileUpdateIn, db: Session = Depends(get_db), user: User =
 
 @app.post("/api/auth/change-password")
 def change_password(data: PasswordChangeIn, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
-    if not verify_password(data.current_password, user.password_hash):
-        raise HTTPException(status_code=400, detail="Joriy parol noto‘g‘ri")
+    if user.role != "admin" or data.current_password is not None:
+        if not data.current_password or not verify_password(data.current_password, user.password_hash):
+            raise HTTPException(status_code=400, detail="Joriy parol noto‘g‘ri")
     if len(data.new_password) < 6:
         raise HTTPException(status_code=400, detail="Parol kamida 6 ta belgidan iborat bo‘lsin")
     user.password_hash = hash_password(data.new_password)

@@ -48,4 +48,4 @@ The frontend and backend are deployed as separate Vercel projects. Configure the
 Vercel's `/tmp` storage is temporary and local to a function instance. It is suitable for a demo, but database records and uploaded images are not guaranteed to persist or be shared between instances. Use a managed database and object storage for production data.
 
 ## Notes
-This is a runnable starter application. Before public production deployment, configure a restrictive CORS allowlist, HTTPS, a strong secret key, upload scanning/storage limits, database backups, and rate limiting. When both admin environment variables are set, the configured account is created or its password is synchronized at startup.
+This is a runnable starter application. Before public production deployment, configure a restrictive CORS allowlist, HTTPS, a strong secret key, upload scanning/storage limits, database backups, and rate limiting. When both admin environment variables are set, the configured admin account is created only if it does not exist; its password can then be changed in Settings.

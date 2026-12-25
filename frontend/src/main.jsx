@@ -131,6 +131,7 @@ const labels = {
     profileSaved: 'Profil yangilandi',
     passwordSettings: 'Parolni almashtirish',
     passwordSettingsDescription: 'Hisob xavfsizligi uchun parolni yangilang.',
+    adminPasswordSettingsDescription: 'Admin bo‘lib tizimga kirganingizda yangi parolni joriy parolsiz o‘rnata olasiz.',
     currentPassword: 'Joriy parol',
     newPassword: 'Yangi parol',
     confirmPassword: 'Yangi parolni tasdiqlang',
@@ -250,6 +251,7 @@ const labels = {
     profileSaved: 'Profile updated',
     passwordSettings: 'Change password',
     passwordSettingsDescription: 'Update your password to keep your account secure.',
+    adminPasswordSettingsDescription: 'While signed in as an admin, set a new password without entering the current one.',
     currentPassword: 'Current password',
     newPassword: 'New password',
     confirmPassword: 'Confirm new password',
@@ -369,6 +371,7 @@ const labels = {
     profileSaved: 'Профиль обновлён',
     passwordSettings: 'Смена пароля',
     passwordSettingsDescription: 'Обновите пароль для защиты аккаунта.',
+    adminPasswordSettingsDescription: 'Войдя как администратор, задайте новый пароль без ввода текущего.',
     currentPassword: 'Текущий пароль',
     newPassword: 'Новый пароль',
     confirmPassword: 'Подтвердите новый пароль',
@@ -713,7 +716,7 @@ function App() {
         {
           method: 'POST',
           body: JSON.stringify({
-            current_password: currentPassword,
+            ...(admin ? {} : { current_password: currentPassword }),
             new_password: newPassword,
           }),
         },
@@ -1023,6 +1026,7 @@ function App() {
               setLanguage={setLanguage}
               theme={theme}
               setTheme={setTheme}
+              isAdmin={admin}
               profileName={profileName}
               setProfileName={setProfileName}
               profileEmail={profileEmail}
@@ -1294,6 +1298,7 @@ function SettingsPage({
   setLanguage,
   theme,
   setTheme,
+  isAdmin,
   profileName,
   setProfileName,
   profileEmail,
@@ -1381,6 +1386,59 @@ function SettingsPage({
         </section>
         <section className="settings-card">
           <div className="settings-card-heading">
+            <Lock size={20} />
+            <div>
+              <h3>{t('passwordSettings')}</h3>
+              <p>{t(isAdmin ? 'adminPasswordSettingsDescription' : 'passwordSettingsDescription')}</p>
+            </div>
+          </div>
+          <form className="settings-form" onSubmit={onPasswordChange}>
+            {!isAdmin && (
+              <label className="input-label">
+                {t('currentPassword')}
+                <input
+                  required
+                  type="password"
+                  autoComplete="current-password"
+                  minLength="6"
+                  maxLength="128"
+                  value={currentPassword}
+                  onChange={(event) => setCurrentPassword(event.target.value)}
+                />
+              </label>
+            )}
+            <label className="input-label">
+              {t('newPassword')}
+              <input
+                required
+                type="password"
+                autoComplete="new-password"
+                minLength="6"
+                maxLength="128"
+                value={newPassword}
+                onChange={(event) => setNewPassword(event.target.value)}
+              />
+            </label>
+            <label className="input-label">
+              {t('confirmPassword')}
+              <input
+                required
+                type="password"
+                autoComplete="new-password"
+                minLength="6"
+                maxLength="128"
+                value={confirmPassword}
+                onChange={(event) => setConfirmPassword(event.target.value)}
+              />
+            </label>
+            {passwordError && <div className="error" role="alert">{passwordError}</div>}
+            <button className="primary" disabled={passwordBusy}>
+              {passwordBusy ? t('wait') : t('changePassword')}
+            </button>
+          </form>
+        </section>
+        <section className="settings-card">
+          <div className="settings-card-heading">
             <Package size={20} />
             <div><h3>{t('categories')}</h3><p>{t('categoriesDescription')}</p></div>
           </div>
@@ -1430,57 +1488,6 @@ function SettingsPage({
               }))}
             />
           </label>
-        </section>
-        <section className="settings-card">
-          <div className="settings-card-heading">
-            <Lock size={20} />
-            <div>
-              <h3>{t('passwordSettings')}</h3>
-              <p>{t('passwordSettingsDescription')}</p>
-            </div>
-          </div>
-          <form className="settings-form" onSubmit={onPasswordChange}>
-            <label className="input-label">
-              {t('currentPassword')}
-              <input
-                required
-                type="password"
-                autoComplete="current-password"
-                minLength="6"
-                maxLength="128"
-                value={currentPassword}
-                onChange={(event) => setCurrentPassword(event.target.value)}
-              />
-            </label>
-            <label className="input-label">
-              {t('newPassword')}
-              <input
-                required
-                type="password"
-                autoComplete="new-password"
-                minLength="6"
-                maxLength="128"
-                value={newPassword}
-                onChange={(event) => setNewPassword(event.target.value)}
-              />
-            </label>
-            <label className="input-label">
-              {t('confirmPassword')}
-              <input
-                required
-                type="password"
-                autoComplete="new-password"
-                minLength="6"
-                maxLength="128"
-                value={confirmPassword}
-                onChange={(event) => setConfirmPassword(event.target.value)}
-              />
-            </label>
-            {passwordError && <div className="error" role="alert">{passwordError}</div>}
-            <button className="primary" disabled={passwordBusy}>
-              {passwordBusy ? t('wait') : t('changePassword')}
-            </button>
-          </form>
         </section>
         <section className="settings-card">
           <div className="settings-card-heading">
